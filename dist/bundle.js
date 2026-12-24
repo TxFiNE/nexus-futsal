@@ -1893,11 +1893,13 @@ var InputManager = class {
     this.extPause = false;
   }
   setTouchAxis(x, z) {
+    if (this.displayOnly) return;
     this.fireGesture();
     this.touchMoveX = Math.max(-1, Math.min(1, x));
     this.touchMoveZ = Math.max(-1, Math.min(1, z));
   }
   setTouchButton(btn, active) {
+    if (this.displayOnly) return;
     this.fireGesture();
     if (btn === "shoot") this.touchShoot = active;
     else if (btn === "pass") this.touchPass = active;
@@ -1913,7 +1915,7 @@ var InputManager = class {
     if (!this.displayOnly && (this.keys.has("KeyW") || this.keys.has("ArrowUp"))) moveZ -= 1;
     let shoot = (!this.displayOnly && (this.keys.has("Space") || this.touchShoot)) || this.extShoot;
     let pass = (!this.displayOnly && (this.keys.has("KeyX") || this.touchPass)) || this.extPass;
-    let sprint = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") || this.touchSprint || this.extSprint;
+    let sprint = (!this.displayOnly && (this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") || this.touchSprint)) || this.extSprint;
     let sw = (!this.displayOnly && (this.keys.has("KeyC") || this.touchSwitch)) || this.extSwitch;
     let pause = (!this.displayOnly && (this.keys.has("Escape") || this.keys.has("KeyP"))) || this.extPause;
     const pads = !this.displayOnly && navigator.getGamepads ? navigator.getGamepads() : [];
@@ -1934,7 +1936,7 @@ var InputManager = class {
       if (gp.buttons[9]?.pressed) pause = true;
       break;
     }
-    if (Math.abs(this.touchMoveX) > 0.05 || Math.abs(this.touchMoveZ) > 0.05) {
+    if (!this.displayOnly && (Math.abs(this.touchMoveX) > 0.05 || Math.abs(this.touchMoveZ) > 0.05)) {
       moveX += this.touchMoveX;
       moveZ += this.touchMoveZ;
     }
