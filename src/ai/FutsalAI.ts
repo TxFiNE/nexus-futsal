@@ -59,7 +59,7 @@ export function computeAIControl(
     const dist = Math.hypot(dx, dz);
 
     // Dive trigger if fast shot approaching own goal
-    const ballHeadingToGoal = attackDir === 1 ? ball.vel.x < -9.0 : ball.vel.x > 9.0;
+    const ballHeadingToGoal = attackDir === 1 ? ball.vel.x < -14.0 : ball.vel.x > 14.0;
     const nearOwnGoal = Math.abs(ball.pos.x - ownGoalX) < 12;
     if (ballHeadingToGoal && nearOwnGoal && p.diveTimer <= 0 && Math.abs(ball.pos.z - p.pos.z) > 0.6) {
       p.diveDir = ball.pos.z > p.pos.z ? 1 : -1;
@@ -117,7 +117,7 @@ export function computeAIControl(
     return {
       moveX: (goalDx / gLen) * params.speedScale,
       moveZ: (goalDz / gLen) * params.speedScale,
-      sprint: distToGoal > 7.0 && p.stamina > 35,
+      sprint: distToGoal > 16.0 && p.stamina > 35,
     };
   }
 
