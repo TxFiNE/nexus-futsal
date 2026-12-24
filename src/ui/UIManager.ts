@@ -285,7 +285,7 @@ export class UIManager {
       </div>
 
       <div class="title-hero">
-        <div class="title-logo">NEXUS <span>FUTSAL</span></div>
+        <div class="title-logo">NEXUS <span>FOOTBALL</span></div>
         <div class="title-sub">${t(lang, 'subtitle')}</div>
         <div class="title-menu-stack">
           <button class="nx-btn nx-btn-primary" id="btn-play-now">${t(lang, 'quickMatch')}</button>
