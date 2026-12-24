@@ -82,6 +82,7 @@ export interface PlayerEntity {
   facing: number; // radians, 0 = +Z, PI/2 = +X
   stamina: number; // 0..100
   isControlled: boolean;
+  isNetworkControlled?: boolean;
   kickTimer: number;
   tackleTimer: number;
   stunTimer: number;
