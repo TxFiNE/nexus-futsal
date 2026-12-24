@@ -41,8 +41,8 @@ import type {
   UserSettings,
 } from '../types';
 
-const ROLES: PlayerRole[] = ['gk', 'def', 'mid_l', 'mid_r', 'fwd'];
-const NUMBERS = [1, 4, 7, 10, 9];
+const ROLES: PlayerRole[] = ['gk', 'def_l', 'def_c1', 'def_c2', 'def_r', 'mid_l', 'mid_c', 'mid_r', 'wing_l', 'wing_r', 'fwd'];
+const NUMBERS = [1, 3, 4, 5, 2, 6, 8, 10, 11, 7, 9];
 
 const DEFAULT_USER_SETTINGS: UserSettings = {
   language: 'en',
@@ -225,7 +225,7 @@ export class MatchEngine {
     this.players = [];
 
     // Home team (always 5 players, or 3 attackers in Training mode)
-    const homeRoles: PlayerRole[] = mode === 'training' ? ['fwd', 'mid_l', 'mid_r'] : ROLES;
+    const homeRoles: PlayerRole[] = mode === 'training' ? ['gk', 'def_c1', 'mid_l', 'mid_r', 'fwd'] : ROLES;
     homeRoles.forEach((role, idx) => {
       const kp = KICKOFF_POSITIONS[role];
       this.players.push({
@@ -233,7 +233,7 @@ export class MatchEngine {
         side: 'home',
         role,
         number: NUMBERS[ROLES.indexOf(role)],
-        name: homeTeam.rosterNames[ROLES.indexOf(role)] ?? `P${idx + 1}`,
+        name: homeTeam.rosterNames[ROLES.indexOf(role)] ?? `${homeTeam.shortName} ${NUMBERS[ROLES.indexOf(role)]}`,
         pos: { x: kp.x, y: 0, z: kp.z },
         vel: { x: 0, y: 0, z: 0 },
         facing: Math.PI / 2,
@@ -259,7 +259,7 @@ export class MatchEngine {
         side: 'away',
         role,
         number: NUMBERS[ROLES.indexOf(role)],
-        name: awayTeam.rosterNames[ROLES.indexOf(role)] ?? `CPU${idx + 1}`,
+        name: awayTeam.rosterNames[ROLES.indexOf(role)] ?? `${awayTeam.shortName} ${NUMBERS[ROLES.indexOf(role)]}`,
         pos: { x: -kp.x, y: 0, z: kp.z },
         vel: { x: 0, y: 0, z: 0 },
         facing: -Math.PI / 2,
@@ -295,7 +295,7 @@ export class MatchEngine {
     for (const p of this.players) {
       const kp = KICKOFF_POSITIONS[p.role];
       const sign = p.side === 'home' ? 1 : -1;
-      const offset = p.role === 'fwd' && p.side !== kickoffSide ? -2.2 * sign : 0;
+      const offset = p.role === 'fwd' && p.side !== kickoffSide ? -3.2 * sign : 0;
       p.pos.x = kp.x * sign + offset;
       p.pos.z = kp.z;
       p.pos.y = 0;
@@ -702,7 +702,7 @@ export class MatchEngine {
             const gLen = Math.hypot(toGoalX, toGoalZ) || 1;
             const dirX = aimX > 0.15 ? aimX * 0.72 + (toGoalX / gLen) * 0.28 : aimX;
             const dirZ = aimX > 0.15 ? aimZ * 0.72 + (toGoalZ / gLen) * 0.28 : aimZ;
-            const power = 16.5 + charge * 11.5;
+            const power = 25 + charge * 16;
             const loft = 1.6 + charge * 3.4;
             kickBall(p, this.ball, dirX, dirZ, power, loft, true, this.physicsCallbacks);
           }
@@ -713,7 +713,7 @@ export class MatchEngine {
               const dx = target.pos.x - p.pos.x;
               const dz = target.pos.z - p.pos.z;
               const dist = Math.hypot(dx, dz);
-              kickBall(p, this.ball, dx, dz, Math.min(19, 10 + dist * 0.52), 0.75, false, this.physicsCallbacks);
+              kickBall(p, this.ball, dx, dz, Math.min(34, 18 + dist * 0.42), 0.75, false, this.physicsCallbacks);
               // Switch control to receiver for crisp one-two passing!
               if (target.role !== 'gk') {
                 for (const pl of this.players) pl.isControlled = pl.id === target.id;
@@ -721,7 +721,7 @@ export class MatchEngine {
             } else {
               const ax = Math.hypot(playerInput.moveX, playerInput.moveZ) > 0.15 ? playerInput.moveX : Math.sin(p.facing);
               const az = Math.hypot(playerInput.moveX, playerInput.moveZ) > 0.15 ? playerInput.moveZ : Math.cos(p.facing);
-              kickBall(p, this.ball, ax, az, 14.5, 0.6, false, this.physicsCallbacks);
+              kickBall(p, this.ball, ax, az, 23, 0.9, false, this.physicsCallbacks);
             }
           }
         } else {
