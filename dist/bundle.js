@@ -2020,8 +2020,8 @@ var ArenaRenderer = class {
     this.renderer.shadowMap.type = THREE3.PCFShadowMap;
     this.scene = new THREE3.Scene();
     this.scene.background = new THREE3.Color("#090b12");
-    this.scene.fog = new THREE3.Fog("#090b12", 42, 92);
-    this.camera = new THREE3.PerspectiveCamera(46, 16 / 9, 0.2, 140);
+    this.scene.fog = new THREE3.Fog("#090b12", 105, 220);
+    this.camera = new THREE3.PerspectiveCamera(46, 16 / 9, 0.2, 260);
     this.camera.position.copy(this.camPos);
     this.contactShadowMat = this.createContactShadowMaterial();
     this.setupLights();
@@ -2061,7 +2061,9 @@ var ArenaRenderer = class {
   netMeshes = [];
   netRipple = 0;
   trainingTargetMesh;
-  camPos = new THREE3.Vector3(0, 15, 22);
+  camPos = new THREE3.Vector3(0, 50, 70);
+  targetCamPos = new THREE3.Vector3();
+  targetLook = new THREE3.Vector3();
   camLook = new THREE3.Vector3(0, 0.5, 0);
   orbitAngle = 0;
   quality = "medium";
@@ -2101,11 +2103,11 @@ var ArenaRenderer = class {
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(1024, 1024);
     this.keyLight.shadow.camera.near = 4;
-    this.keyLight.shadow.camera.far = 65;
-    this.keyLight.shadow.camera.left = -24;
-    this.keyLight.shadow.camera.right = 24;
-    this.keyLight.shadow.camera.top = 16;
-    this.keyLight.shadow.camera.bottom = -16;
+    this.keyLight.shadow.camera.far = 150;
+    this.keyLight.shadow.camera.left = -62;
+    this.keyLight.shadow.camera.right = 62;
+    this.keyLight.shadow.camera.top = 42;
+    this.keyLight.shadow.camera.bottom = -42;
     this.keyLight.shadow.bias = -5e-4;
     this.scene.add(this.keyLight);
     this.rimLight = new THREE3.DirectionalLight(14753096, 0.55);
@@ -2114,8 +2116,8 @@ var ArenaRenderer = class {
     this.scene.add(this.rimLight);
   }
   createCourtOverlayTexture() {
-    const cw = 2048;
-    const ch = 1152;
+    const cw = 1600;
+    const ch = 1024;
     const c = document.createElement("canvas");
     c.width = cw;
     c.height = ch;
@@ -2129,49 +2131,48 @@ var ArenaRenderer = class {
     const padY = ch * 0.045;
     const innerW = cw - padX * 2;
     const innerH = ch - padY * 2;
-    ctx.fillStyle = "rgba(225, 29, 72, 0.08)";
-    ctx.beginPath();
-    ctx.arc(padX, ch / 2, innerH * 0.3, -Math.PI / 2, Math.PI / 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(cw - padX, ch / 2, innerH * 0.3, Math.PI / 2, Math.PI * 3 / 2);
-    ctx.fill();
-    ctx.fillStyle = "rgba(225, 29, 72, 0.14)";
-    ctx.beginPath();
-    ctx.arc(cw / 2, ch / 2, innerH * 0.155, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(241, 245, 249, 0.92)";
-    ctx.lineWidth = 7;
+    const boxDepth = innerW * 0.165;
+    const boxHeight = innerH * 0.62;
+    const goalDepth = innerW * 0.055;
+    const goalHeight = innerH * 0.30;
+    const centerRadius = innerH * 0.143;
+    ctx.strokeStyle = "rgba(241, 245, 249, 0.94)";
+    ctx.lineWidth = 6;
     ctx.strokeRect(padX, padY, innerW, innerH);
     ctx.beginPath();
     ctx.moveTo(cw / 2, padY);
     ctx.lineTo(cw / 2, ch - padY);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(cw / 2, ch / 2, innerH * 0.155, 0, Math.PI * 2);
+    ctx.arc(cw / 2, ch / 2, centerRadius, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = "#E11D48";
     ctx.beginPath();
-    ctx.arc(cw / 2, ch / 2, 12, 0, Math.PI * 2);
+    ctx.arc(cw / 2, ch / 2, 10, 0, Math.PI * 2);
     ctx.fill();
-    ctx.beginPath();
-    ctx.arc(padX, ch / 2, innerH * 0.3, -Math.PI / 2, Math.PI / 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(cw - padX, ch / 2, innerH * 0.3, Math.PI / 2, Math.PI * 3 / 2);
-    ctx.stroke();
-    ctx.fillStyle = "#F8FAFC";
-    for (const px of [padX + innerW * 0.16, padX + innerW * 0.27, cw - padX - innerW * 0.16, cw - padX - innerW * 0.27]) {
+    for (const sign of [1, -1]) {
+      const boxX = sign === 1 ? padX : cw - padX - boxDepth;
+      const goalX = sign === 1 ? padX : cw - padX - goalDepth;
+      ctx.fillStyle = "rgba(225, 29, 72, 0.055)";
+      ctx.fillRect(boxX, ch / 2 - boxHeight / 2, boxDepth, boxHeight);
+      ctx.strokeStyle = "rgba(241, 245, 249, 0.94)";
+      ctx.strokeRect(boxX, ch / 2 - boxHeight / 2, boxDepth, boxHeight);
+      ctx.strokeRect(goalX, ch / 2 - goalHeight / 2, goalDepth, goalHeight);
+      const spotX = sign === 1 ? padX + innerW * 0.105 : cw - padX - innerW * 0.105;
+      ctx.fillStyle = "#F8FAFC";
       ctx.beginPath();
-      ctx.arc(px, ch / 2, 8, 0, Math.PI * 2);
+      ctx.arc(spotX, ch / 2, 8, 0, Math.PI * 2);
       ctx.fill();
+      ctx.beginPath();
+      ctx.arc(sign === 1 ? padX : cw - padX, ch / 2, centerRadius, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
     }
     ctx.save();
     ctx.fillStyle = "rgba(255, 255, 255, 0.13)";
     ctx.font = '700 44px "Chakra Petch", sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("NEXUS FUTSAL", cw / 2, ch / 2 - 4);
+    ctx.fillText("NEXUS FOOTBALL", cw / 2, ch / 2 - 4);
     ctx.restore();
     const tex = new THREE3.CanvasTexture(c);
     tex.colorSpace = THREE3.SRGBColorSpace;
@@ -2188,7 +2189,7 @@ var ArenaRenderer = class {
     ctx.fillStyle = "#E11D48";
     ctx.fillRect(0, 0, 1024, 6);
     ctx.fillRect(0, 122, 1024, 6);
-    const panels = ["NEXUS PLAY", "NEXUS FUTSAL", "PRO ARENA 5v5", "CYBER LEAGUE"];
+    const panels = ["NEXUS PLAY", "NEXUS FOOTBALL", "11v11 FOOTBALL", "CYBER LEAGUE"];
     ctx.font = '700 26px "Chakra Petch", sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -2240,7 +2241,7 @@ var ArenaRenderer = class {
     surfaceTex.colorSpace = THREE3.SRGBColorSpace;
     surfaceTex.wrapS = THREE3.RepeatWrapping;
     surfaceTex.wrapT = THREE3.RepeatWrapping;
-    surfaceTex.repeat.set(6, 3.5);
+    surfaceTex.repeat.set(12, 8);
     surfaceTex.anisotropy = 8;
     const outerFloor = new THREE3.Mesh(
       new THREE3.PlaneGeometry(COURT_LENGTH + 18, COURT_WIDTH + 16),
@@ -2683,19 +2684,19 @@ var ArenaRenderer = class {
       this.renderer.setPixelRatio(1);
       this.renderer.shadowMap.enabled = false;
       this.keyLight.castShadow = false;
-      this.buildCrowd(120);
+      this.buildCrowd(80);
     } else if (q === "medium") {
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+      this.renderer.shadowMap.enabled = true;
+      this.keyLight.castShadow = true;
+      this.keyLight.shadow.mapSize.set(768, 768);
+      this.buildCrowd(180);
+    } else {
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       this.renderer.shadowMap.enabled = true;
       this.keyLight.castShadow = true;
       this.keyLight.shadow.mapSize.set(1024, 1024);
-      this.buildCrowd(280);
-    } else {
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      this.renderer.shadowMap.enabled = true;
-      this.keyLight.castShadow = true;
-      this.keyLight.shadow.mapSize.set(2048, 2048);
-      this.buildCrowd(460);
+      this.buildCrowd(300);
     }
     this.resize();
   }
@@ -2713,10 +2714,10 @@ var ArenaRenderer = class {
     rig.root.position.set(x, y, z);
     rig.root.rotation.y = facing;
     rig.shadow.position.set(x, 0.022, z);
-    const stride = Math.min(1, speedNorm);
-    const swing = Math.sin(animPhase) * 0.72 * stride;
+    const stride = Math.min(1.25, speedNorm);
+    const swing = Math.sin(animPhase) * 0.88 * stride;
     if (rig.pelvis) {
-      const bob = Math.abs(Math.cos(animPhase)) * 0.055 * stride;
+      const bob = Math.abs(Math.cos(animPhase)) * 0.085 * stride;
       rig.pelvis.position.y = 0.86 + bob;
       if (diveTimer > 0 && diveDir !== 0) {
         const diveT = Math.sin(diveTimer / 0.55 * Math.PI);
@@ -2727,7 +2728,8 @@ var ArenaRenderer = class {
       }
     }
     if (rig.torso) {
-      rig.torso.rotation.x = stride * 0.18;
+      rig.torso.rotation.x = stride * 0.24;
+      rig.torso.rotation.z = Math.sin(animPhase * 0.5) * 0.055 * stride;
     }
     if (rig.legL && rig.legR) {
       if (kickTimer > 0) {
@@ -2851,14 +2853,14 @@ var ArenaRenderer = class {
       }
       this.crowdMesh.instanceMatrix.needsUpdate = true;
     }
-    const targetCamPos = new THREE3.Vector3();
-    const targetLook = new THREE3.Vector3();
+    const targetCamPos = this.targetCamPos;
+    const targetLook = this.targetLook;
     if (isMenu) {
       this.orbitAngle += dt * 0.16;
       targetCamPos.set(
-        Math.sin(this.orbitAngle) * 23,
-        11.5 + Math.sin(this.orbitAngle * 0.5) * 1.8,
-        Math.cos(this.orbitAngle) * 18
+        Math.sin(this.orbitAngle) * 62,
+        38 + Math.sin(this.orbitAngle * 0.5) * 3.5,
+        Math.cos(this.orbitAngle) * 66
       );
       targetLook.set(0, 0.8, 0);
       this.camPos.lerp(targetCamPos, Math.min(1, dt * 3.5));
@@ -2867,25 +2869,25 @@ var ArenaRenderer = class {
       const goalX = lastScoringSide === "home" ? HALF_LENGTH : -HALF_LENGTH;
       const sideSign = lastScoringSide === "home" ? 1 : -1;
       targetCamPos.set(
-        goalX - sideSign * 7.5 + Math.sin(timeNow * 0.8) * 2.5,
-        4.6,
-        9.5
+        goalX - sideSign * 18 + Math.sin(timeNow * 0.8) * 5,
+        15,
+        28
       );
       targetLook.set(ballX, Math.max(0.8, ballY), ballZ);
       this.camPos.lerp(targetCamPos, Math.min(1, dt * 4.5));
       this.camLook.lerp(targetLook, Math.min(1, dt * 7));
     } else if (phase === "goal_celebration") {
       const goalX = lastScoringSide === "home" ? HALF_LENGTH : -HALF_LENGTH;
-      targetCamPos.set(goalX * 0.65, 6.2, 11.5);
+      targetCamPos.set(goalX * 0.72, 18, 34);
       targetLook.set(ballX, 1.1, ballZ);
       this.camPos.lerp(targetCamPos, Math.min(1, dt * 3.5));
       this.camLook.lerp(targetLook, Math.min(1, dt * 5));
     } else {
       const focusX = controlled ? ballX * 0.62 + controlled.pos.x * 0.38 : ballX;
       const focusZ = controlled ? ballZ * 0.55 + controlled.pos.z * 0.45 : ballZ;
-      const clampedX = Math.max(-13.5, Math.min(13.5, focusX));
-      targetCamPos.set(clampedX * 0.82, 13.8, 16.8 + focusZ * 0.28);
-      targetLook.set(clampedX * 0.92, 0.55, focusZ * 0.45);
+      const clampedX = Math.max(-36, Math.min(36, focusX));
+      targetCamPos.set(clampedX * 0.82, 50, 70 + focusZ * 0.15);
+      targetLook.set(clampedX * 0.92, 0.55, focusZ * 0.2);
       this.camPos.lerp(targetCamPos, Math.min(1, dt * 5.5));
       this.camLook.lerp(targetLook, Math.min(1, dt * 7.5));
     }
