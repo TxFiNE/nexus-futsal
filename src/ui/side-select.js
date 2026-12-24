@@ -58,7 +58,7 @@
         @media(max-width:520px){#nexus-side-picker .sp-sides{grid-template-columns:1fr}#nexus-side-picker .sp-side{min-height:130px}}
       </style>
       <section class="sp-card" role="dialog" aria-modal="true" aria-labelledby="sp-title">
-        <div class="sp-kicker">NEXUS FUTSAL · ${mode === 'training' ? labels.training : labels.match}</div>
+        <div class="sp-kicker">NEXUS FOOTBALL · ${mode === 'training' ? labels.training : labels.match}</div>
         <h2 id="sp-title">${labels.title}</h2>
         <p>${labels.subtitle}</p>
         <div class="sp-sides">
