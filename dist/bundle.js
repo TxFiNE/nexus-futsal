@@ -1816,7 +1816,7 @@ var InputManager = class {
   extSprint = false;
   extSwitch = false;
   extPause = false;
-  displayOnly = false;
+  displayOnly = new URLSearchParams(window.location.search).get("nexusDisplayOnly") === "1";
   boundKeyDown;
   boundKeyUp;
   boundBlur;
