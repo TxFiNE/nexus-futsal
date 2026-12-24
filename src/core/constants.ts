@@ -14,7 +14,7 @@ export const GRAVITY = 22.0;
 export const FLOOR_RESTITUTION = 0.56;
 export const WALL_RESTITUTION = 0.74;
 export const POST_RESTITUTION = 0.82;
-export const COURT_FRICTION = 0.982; // per 1/60s step on floor
+export const COURT_FRICTION = 0.991; // per 1/60s step on floor
 export const AIR_DRAG = 0.996;
 
 export const PLAYER_RADIUS = 0.42;
