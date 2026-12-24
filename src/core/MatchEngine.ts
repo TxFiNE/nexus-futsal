@@ -77,6 +77,9 @@ export class MatchEngine {
   };
 
   public players: PlayerEntity[] = [];
+  private localPlayerId: string | null = null;
+  private networkPlayerInputs = new Map<string, InputState>();
+  private networkPlayerPrevious = new Map<string, { shoot: boolean; pass: boolean }>();
   public ball: BallEntity = {
     pos: { x: 0, y: BALL_RADIUS, z: 0 },
     vel: { x: 0, y: 0, z: 0 },
@@ -552,6 +555,41 @@ export class MatchEngine {
     }
   }
 
+  public setLocalPlayerId(playerId: string | null): void {
+    this.localPlayerId = playerId;
+    if (playerId) for (const p of this.players) p.isControlled = p.id === playerId;
+  }
+
+  public setNetworkPlayerInput(playerId: string, payload: Partial<InputState>): void {
+    const allowed = new Set(['home_def', 'home_mid_l', 'home_mid_r', 'home_fwd', 'away_def', 'away_mid_l', 'away_mid_r', 'away_fwd']);
+    if (!allowed.has(playerId)) return;
+    const prev = this.networkPlayerPrevious.get(playerId) ?? { shoot: false, pass: false };
+    const shoot = Boolean(payload.shoot);
+    const pass = Boolean(payload.pass);
+    const moveX = Number.isFinite(payload.moveX) ? Math.max(-1, Math.min(1, payload.moveX!)) : 0;
+    const moveZ = Number.isFinite(payload.moveZ) ? Math.max(-1, Math.min(1, payload.moveZ!)) : 0;
+    this.networkPlayerInputs.set(playerId, {
+      moveX, moveZ, shoot,
+      shootJustPressed: shoot && !prev.shoot,
+      shootJustReleased: !shoot && prev.shoot,
+      pass, passJustPressed: pass && !prev.pass,
+      sprint: Boolean(payload.sprint),
+      switchPlayerJustPressed: false,
+      pauseJustPressed: false,
+    });
+    this.networkPlayerPrevious.set(playerId, { shoot, pass });
+  }
+
+  public clearNetworkPlayerInput(playerId?: string): void {
+    if (playerId) {
+      this.networkPlayerInputs.delete(playerId);
+      this.networkPlayerPrevious.delete(playerId);
+    } else {
+      this.networkPlayerInputs.clear();
+      this.networkPlayerPrevious.clear();
+    }
+  }
+
   public stepSimulation(dt: number, inputState: InputState): void {
     if (this.screen !== 'playing') return;
 
@@ -623,35 +661,36 @@ export class MatchEngine {
     // Auto-switch to home outfield player who just won the ball
     if (this.ball.ownerId) {
       const owner = this.players.find((p) => p.id === this.ball.ownerId);
-      if (owner && owner.side === 'home' && owner.role !== 'gk' && !owner.isControlled) {
+      if (!this.localPlayerId && owner && owner.side === 'home' && owner.role !== 'gk' && !owner.isControlled && !this.networkPlayerInputs.has(owner.id)) {
         for (const p of this.players) p.isControlled = p.id === owner.id;
       }
       if (owner?.side === 'home') this.stats.homePossessionTime += dt;
       else if (owner?.side === 'away') this.stats.awayPossessionTime += dt;
     }
 
-    if (inputState.switchPlayerJustPressed) {
+    if (inputState.switchPlayerJustPressed && !this.localPlayerId) {
       this.switchControlledPlayer(true);
     }
 
-    const controlled = this.players.find((p) => p.isControlled) ?? this.players[0];
+    const controlled = this.players.find((p) => p.id === this.localPlayerId) ?? this.players.find((p) => p.isControlled) ?? this.players[0];
 
     // Process each player
     for (const p of this.players) {
       const hasBall = this.ball.ownerId === p.id;
-      if (p.id === controlled.id) {
-        // Human controlled player
-        stepPlayerMovement(p, inputState.moveX, inputState.moveZ, inputState.sprint, hasBall, dt);
+      const playerInput = p.id === controlled.id ? inputState : this.networkPlayerInputs.get(p.id);
+      if (playerInput) {
+        // Local or network-controlled player
+        stepPlayerMovement(p, playerInput.moveX, playerInput.moveZ, playerInput.sprint, hasBall, dt);
 
         if (hasBall) {
           // Charge shot while holding Space
-          if (inputState.shoot) {
+          if (playerInput.shoot) {
             p.shootCharge = Math.min(1, p.shootCharge + dt * 1.65);
-          } else if (inputState.shootJustReleased || (p.shootCharge > 0 && !inputState.shoot)) {
+          } else if (playerInput.shootJustReleased || (p.shootCharge > 0 && !playerInput.shoot)) {
             const charge = Math.max(0.25, p.shootCharge);
-            const hasAim = Math.hypot(inputState.moveX, inputState.moveZ) > 0.15;
-            const aimX = hasAim ? inputState.moveX : Math.sin(p.facing);
-            const aimZ = hasAim ? inputState.moveZ : Math.cos(p.facing);
+            const hasAim = Math.hypot(playerInput.moveX, playerInput.moveZ) > 0.15;
+            const aimX = hasAim ? playerInput.moveX : Math.sin(p.facing);
+            const aimZ = hasAim ? playerInput.moveZ : Math.cos(p.facing);
             // Subtle goal-assist blend when facing right goal
             const toGoalX = HALF_LENGTH - p.pos.x;
             const toGoalZ = (this.matchSettings.mode === 'training' ? this.trainingTargetZ : 0) - p.pos.z;
@@ -663,8 +702,8 @@ export class MatchEngine {
             kickBall(p, this.ball, dirX, dirZ, power, loft, true, this.physicsCallbacks);
           }
 
-          if (inputState.passJustPressed) {
-            const target = findBestPassTarget(p, this.players, inputState.moveX, inputState.moveZ);
+          if (playerInput.passJustPressed) {
+            const target = findBestPassTarget(p, this.players, playerInput.moveX, playerInput.moveZ);
             if (target) {
               const dx = target.pos.x - p.pos.x;
               const dz = target.pos.z - p.pos.z;
@@ -675,15 +714,15 @@ export class MatchEngine {
                 for (const pl of this.players) pl.isControlled = pl.id === target.id;
               }
             } else {
-              const ax = Math.hypot(inputState.moveX, inputState.moveZ) > 0.15 ? inputState.moveX : Math.sin(p.facing);
-              const az = Math.hypot(inputState.moveX, inputState.moveZ) > 0.15 ? inputState.moveZ : Math.cos(p.facing);
+              const ax = Math.hypot(playerInput.moveX, playerInput.moveZ) > 0.15 ? playerInput.moveX : Math.sin(p.facing);
+              const az = Math.hypot(playerInput.moveX, playerInput.moveZ) > 0.15 ? playerInput.moveZ : Math.cos(p.facing);
               kickBall(p, this.ball, ax, az, 14.5, 0.6, false, this.physicsCallbacks);
             }
           }
         } else {
           p.shootCharge = 0;
           // Without ball: X or Space performs tackle/steal lunge
-          if (inputState.passJustPressed || inputState.shootJustPressed) {
+          if (playerInput.passJustPressed || playerInput.shootJustPressed) {
             attemptTackle(p, this.players, this.ball, this.physicsCallbacks);
           }
         }
@@ -825,6 +864,9 @@ export class MatchEngine {
       resume: () => this.resume(),
       setLanguage: (lang) => this.setLanguage(lang),
       setGraphicsQuality: (q) => this.setGraphicsQuality(q),
+      setLocalPlayerId: (playerId) => this.setLocalPlayerId(playerId),
+      setNetworkPlayerInput: (playerId, payload) => this.setNetworkPlayerInput(playerId, payload),
+      clearNetworkPlayerInput: (playerId) => this.clearNetworkPlayerInput(playerId),
       getState: () => ({
         screen: this.screen,
         phase: this.phase,
@@ -837,8 +879,17 @@ export class MatchEngine {
       }),
     };
 
+    window.addEventListener('message', (event) => {
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'NEXUS_NETWORK_PLAYER_INPUT' && typeof data.playerId === 'string') {
+        this.setNetworkPlayerInput(data.playerId, data.state ?? {});
+      } else if (data.type === 'NEXUS_CLEAR_NETWORK_INPUT') {
+        this.clearNetworkPlayerInput(data.playerId);
+      }
+    });
     // Broadcast readiness to parent iframe (NEXUS PLAY host)
-    window.parent?.postMessage({ type: 'NEXUS_FUTSAL_READY', version: '1.0.0' }, '*');
+    window.parent?.postMessage({ type: 'NEXUS_FUTSAL_READY', version: '1.1.0' }, '*');
   }
 
   isReady(): boolean {
