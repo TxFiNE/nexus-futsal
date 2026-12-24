@@ -98,6 +98,11 @@ export class ArenaRenderer {
     this.scene.fog = new THREE.Fog('#090b12', 105, 220);
 
     this.camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.2, 260);
+    if (this.goalCheerTimer > 0) {
+      const shake = Math.sin(timeNow * 34) * 0.32 * (this.goalCheerTimer / 3.5);
+      this.camPos.x += shake;
+      this.camPos.y += Math.abs(shake) * 0.16;
+    }
     this.camera.position.copy(this.camPos);
 
     this.contactShadowMat = this.createContactShadowMaterial();
@@ -1038,8 +1043,8 @@ export class ArenaRenderer {
     }
 
     // Subtle crowd animation (cheer wave after goal, light idle sway otherwise)
+    if (this.goalCheerTimer > 0) this.goalCheerTimer = Math.max(0, this.goalCheerTimer - dt);
     if (this.crowdMesh && this.quality !== 'low') {
-      if (this.goalCheerTimer > 0) this.goalCheerTimer = Math.max(0, this.goalCheerTimer - dt);
       const amp = this.goalCheerTimer > 0 ? 0.24 : 0.04;
       const freq = this.goalCheerTimer > 0 ? 11.0 : 2.2;
       for (let i = 0; i < this.crowdCount; i++) {
