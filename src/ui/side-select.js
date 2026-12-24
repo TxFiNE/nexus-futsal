@@ -87,6 +87,7 @@
           : side + '_fwd';
         api.setLocalPlayerId(playerId);
         window.dispatchEvent(new CustomEvent('nexus:side-selected', { detail: { mode, side, playerId } }));
+        if (window.parent !== window) window.parent.postMessage({ type: 'NEXUS_FUTSAL_SIDE_SELECTED', mode, side, playerId }, '*');
       });
     });
     document.body.appendChild(overlay);
@@ -100,6 +101,13 @@
     event.stopImmediatePropagation();
     openSidePicker(START_BUTTONS.get(button.id));
   }, true);
+
+  window.addEventListener('message', event => {
+    const data = event.data;
+    if (!data || data.type !== 'NEXUS_FORCE_SIDE' || !['home', 'away'].includes(data.side)) return;
+    const api = window.NexusFutsalAPI;
+    if (api && data.playerId) api.setLocalPlayerId(data.playerId);
+  });
 
   window.NexusSideSelector = { open: openSidePicker };
 })();
