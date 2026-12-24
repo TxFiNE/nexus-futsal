@@ -35,6 +35,8 @@ interface PlayerRig {
   primaryMat: THREE.MeshStandardMaterial | null;
   secondaryMat: THREE.MeshStandardMaterial | null;
   numberBadge: THREE.Mesh;
+  remoteRing: THREE.Mesh;
+  nameplate: THREE.Sprite;
 }
 
 const SKIN_TONES = [0xd8a484, 0xc68b67, 0x8d5538, 0xe8be9e, 0xa86f4c];
@@ -686,6 +688,29 @@ export class ArenaRenderer {
     return tex;
   }
 
+  private createPlayerNameplateTexture(name: string): THREE.CanvasTexture {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = 'rgba(5, 10, 20, 0.82)';
+    ctx.beginPath();
+    ctx.roundRect(12, 12, 488, 104, 24);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 48px "Chakra Petch", Tahoma, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const label = name.length > 18 ? name.slice(0, 17) + '…' : name;
+    ctx.fillText(label, 256, 65, 450);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }
+
   syncPlayersRoster(
     players: PlayerEntity[],
     homeTeam: TeamConfig,
@@ -700,6 +725,12 @@ export class ArenaRenderer {
       if (!players.some((p) => p.id === id)) {
         this.scene.remove(rig.root);
         this.scene.remove(rig.shadow);
+        this.scene.remove(rig.remoteRing);
+        this.scene.remove(rig.nameplate);
+        rig.remoteRing.geometry.dispose();
+        (rig.remoteRing.material as THREE.Material).dispose();
+        (rig.nameplate.material as THREE.SpriteMaterial).map?.dispose();
+        (rig.nameplate.material as THREE.Material).dispose();
         this.playerRigs.delete(id);
       }
     }
@@ -773,6 +804,22 @@ export class ArenaRenderer {
         this.scene.add(shadow);
         this.scene.add(root);
 
+        const remoteRingGeo = new THREE.RingGeometry(0.58, 0.74, 32);
+        remoteRingGeo.rotateX(-Math.PI / 2);
+        const remoteRing = new THREE.Mesh(remoteRingGeo, new THREE.MeshBasicMaterial({
+          color: '#ffffff', transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: false,
+        }));
+        remoteRing.position.y = 0.04;
+        remoteRing.visible = false;
+        this.scene.add(remoteRing);
+        const nameplateTexture = this.createPlayerNameplateTexture(p.name);
+        const nameplate = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: nameplateTexture, transparent: true, depthWrite: false, sizeAttenuation: true,
+        }));
+        nameplate.scale.set(1.8, 0.45, 1);
+        nameplate.visible = false;
+        this.scene.add(nameplate);
+
         rig = {
           root,
           model,
@@ -787,6 +834,8 @@ export class ArenaRenderer {
           primaryMat,
           secondaryMat,
           numberBadge,
+          remoteRing,
+          nameplate,
         };
         this.playerRigs.set(p.id, rig);
       }
@@ -966,7 +1015,7 @@ export class ArenaRenderer {
     this.ballShadow.position.set(ballX, 0.025, ballZ);
     this.ballShadow.scale.setScalar(shadowScale);
 
-    // Controlled player indicator
+    // Local player keeps the classic red selection marker; phone-controlled opponents get a white ring and nameplate.
     const controlled = players.find((p) => p.isControlled);
     const showSelection = !isMenu && phase !== 'replay' && !!controlled;
     this.selectionRing.visible = showSelection;
@@ -975,12 +1024,21 @@ export class ArenaRenderer {
       const pulse = 1 + Math.sin(timeNow * 7) * 0.08;
       this.selectionRing.position.set(controlled.pos.x, 0.03, controlled.pos.z);
       this.selectionRing.scale.setScalar(pulse);
-      this.selectionArrow.position.set(
-        controlled.pos.x,
-        2.2 + Math.sin(timeNow * 6) * 0.12,
-        controlled.pos.z
-      );
+      this.selectionArrow.position.set(controlled.pos.x, 2.2 + Math.sin(timeNow * 6) * 0.12, controlled.pos.z);
       this.selectionArrow.rotation.y = timeNow * 2.4;
+    }
+    for (const p of players) {
+      const rig = this.playerRigs.get(p.id);
+      if (!rig) continue;
+      const showRemote = !isMenu && phase !== 'replay' && !!p.isNetworkControlled;
+      rig.remoteRing.visible = showRemote;
+      rig.nameplate.visible = showRemote;
+      if (showRemote) {
+        const pulse = 1 + Math.sin(timeNow * 7) * 0.06;
+        rig.remoteRing.position.set(p.pos.x, 0.04, p.pos.z);
+        rig.remoteRing.scale.setScalar(pulse);
+        rig.nameplate.position.set(p.pos.x, 2.45 + Math.sin(timeNow * 3.5) * 0.05, p.pos.z);
+      }
     }
 
     // Net ripple on goal
