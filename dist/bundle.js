@@ -1513,6 +1513,8 @@ var MatchEngine = class {
     const pass = Boolean(payload.pass);
     const moveX = Number.isFinite(payload.moveX) ? Math.max(-1, Math.min(1, payload.moveX)) : 0;
     const moveZ = Number.isFinite(payload.moveZ) ? Math.max(-1, Math.min(1, payload.moveZ)) : 0;
+    const networkPlayer = this.players.find((p) => p.id === playerId);
+    if (networkPlayer) networkPlayer.isNetworkControlled = true;
     this.networkPlayerInputs.set(playerId, {
       moveX, moveZ, shoot,
       shootJustPressed: shoot && !prev.shoot,
@@ -1526,9 +1528,12 @@ var MatchEngine = class {
   }
   clearNetworkPlayerInput(playerId) {
     if (playerId) {
+      const networkPlayer = this.players.find((p) => p.id === playerId);
+      if (networkPlayer) networkPlayer.isNetworkControlled = false;
       this.networkPlayerInputs.delete(playerId);
       this.networkPlayerPrevious.delete(playerId);
     } else {
+      for (const p of this.players) p.isNetworkControlled = false;
       this.networkPlayerInputs.clear();
       this.networkPlayerPrevious.clear();
     }
@@ -2551,12 +2556,40 @@ var ArenaRenderer = class {
     tex.colorSpace = THREE3.SRGBColorSpace;
     return tex;
   }
+  createPlayerNameplateTexture(name) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "rgba(5, 10, 20, 0.82)";
+    ctx.beginPath();
+    ctx.roundRect(12, 12, 488, 104, 24);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.82)";
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = '700 48px "Chakra Petch", Tahoma, sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const label = name.length > 18 ? name.slice(0, 17) + "…" : name;
+    ctx.fillText(label, 256, 65, 450);
+    const texture = new THREE3.CanvasTexture(canvas);
+    texture.colorSpace = THREE3.SRGBColorSpace;
+    return texture;
+  }
   syncPlayersRoster(players, homeTeam, awayTeam, customHomePrimary, customHomeSecondary) {
     if (!this.playerTemplate) return;
     for (const [id, rig] of this.playerRigs) {
       if (!players.some((p) => p.id === id)) {
         this.scene.remove(rig.root);
         this.scene.remove(rig.shadow);
+        this.scene.remove(rig.remoteRing);
+        this.scene.remove(rig.nameplate);
+        rig.remoteRing.geometry.dispose();
+        rig.remoteRing.material.dispose();
+        rig.nameplate.material.map?.dispose();
+        rig.nameplate.material.dispose();
         this.playerRigs.delete(id);
       }
     }
@@ -2615,6 +2648,21 @@ var ArenaRenderer = class {
         shadow.position.y = 0.022;
         this.scene.add(shadow);
         this.scene.add(root);
+        const remoteRingGeo = new THREE3.RingGeometry(0.58, 0.74, 32);
+        remoteRingGeo.rotateX(-Math.PI / 2);
+        const remoteRing = new THREE3.Mesh(remoteRingGeo, new THREE3.MeshBasicMaterial({
+          color: "#ffffff", transparent: true, opacity: 0.96, side: THREE3.DoubleSide, depthWrite: false
+        }));
+        remoteRing.position.y = 0.04;
+        remoteRing.visible = false;
+        this.scene.add(remoteRing);
+        const nameplateTexture = this.createPlayerNameplateTexture(p.name);
+        const nameplate = new THREE3.Sprite(new THREE3.SpriteMaterial({
+          map: nameplateTexture, transparent: true, depthWrite: false, sizeAttenuation: true
+        }));
+        nameplate.scale.set(1.8, 0.45, 1);
+        nameplate.visible = false;
+        this.scene.add(nameplate);
         rig = {
           root,
           model,
@@ -2628,7 +2676,9 @@ var ArenaRenderer = class {
           shadow,
           primaryMat,
           secondaryMat,
-          numberBadge
+          numberBadge,
+          remoteRing,
+          nameplate
         };
         this.playerRigs.set(p.id, rig);
       }
@@ -2775,12 +2825,21 @@ var ArenaRenderer = class {
       const pulse = 1 + Math.sin(timeNow * 7) * 0.08;
       this.selectionRing.position.set(controlled.pos.x, 0.03, controlled.pos.z);
       this.selectionRing.scale.setScalar(pulse);
-      this.selectionArrow.position.set(
-        controlled.pos.x,
-        2.2 + Math.sin(timeNow * 6) * 0.12,
-        controlled.pos.z
-      );
+      this.selectionArrow.position.set(controlled.pos.x, 2.2 + Math.sin(timeNow * 6) * 0.12, controlled.pos.z);
       this.selectionArrow.rotation.y = timeNow * 2.4;
+    }
+    for (const p of players) {
+      const rig = this.playerRigs.get(p.id);
+      if (!rig) continue;
+      const showRemote = !isMenu && phase !== "replay" && !!p.isNetworkControlled;
+      rig.remoteRing.visible = showRemote;
+      rig.nameplate.visible = showRemote;
+      if (showRemote) {
+        const pulse = 1 + Math.sin(timeNow * 7) * 0.06;
+        rig.remoteRing.position.set(p.pos.x, 0.04, p.pos.z);
+        rig.remoteRing.scale.setScalar(pulse);
+        rig.nameplate.position.set(p.pos.x, 2.45 + Math.sin(timeNow * 3.5) * 0.05, p.pos.z);
+      }
     }
     if (this.netRipple > 0) {
       this.netRipple = Math.max(0, this.netRipple - dt * 1.2);
