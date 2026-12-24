@@ -23,7 +23,7 @@ export class InputManager {
   private extSprint = false;
   private extSwitch = false;
   private extPause = false;
-  private displayOnly = false;
+  private displayOnly = new URLSearchParams(window.location.search).get("nexusDisplayOnly") === "1";
 
   private boundKeyDown: (e: KeyboardEvent) => void;
   private boundKeyUp: (e: KeyboardEvent) => void;
