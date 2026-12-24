@@ -79,8 +79,8 @@ export interface TranslationDict {
 
 export const TRANSLATIONS: Record<Language, TranslationDict> = {
   en: {
-    title: 'NEXUS FUTSAL',
-    subtitle: '5v5 INDOOR ARENA EDITION',
+    title: 'NEXUS FOOTBALL',
+    subtitle: '11v11 FOOTBALL STADIUM',
     platformBadge: 'NEXUS EDITION',
     quickMatch: 'PLAY QUICK MATCH',
     tournament: 'TOURNAMENT',
@@ -155,7 +155,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     hintMobile: 'Left Stick Move · Right Buttons Shoot / Pass / Sprint / Switch',
   },
   fa: {
-    title: 'نکسوس فوتسال',
+    title: 'نکسوس فوتبال',
     subtitle: 'نسخه سالنی ۵ به ۵',
     platformBadge: 'اختصاصی نکسوس پلی',
     quickMatch: 'مسابقه سریع',
