@@ -23,6 +23,7 @@ export class InputManager {
   private extSprint = false;
   private extSwitch = false;
   private extPause = false;
+  private displayOnly = false;
 
   private boundKeyDown: (e: KeyboardEvent) => void;
   private boundKeyUp: (e: KeyboardEvent) => void;
@@ -34,6 +35,7 @@ export class InputManager {
 
   constructor() {
     this.boundKeyDown = (e: KeyboardEvent) => {
+      if (this.displayOnly) return;
       this.fireGesture();
       if (
         e.code === 'Space' ||
@@ -64,7 +66,12 @@ export class InputManager {
     this.boundMessage = (e: MessageEvent) => {
       const data = e.data;
       if (!data || typeof data !== 'object') return;
-      if (data.type === 'NEXUS_INPUT') {
+      if (data.type === 'NEXUS_SET_DISPLAY_ONLY') {
+        this.displayOnly = data.value !== false;
+        this.keys.clear();
+        this.touchMoveX = this.touchMoveZ = 0;
+        this.touchShoot = this.touchPass = this.touchSprint = this.touchSwitch = false;
+      } else if (data.type === 'NEXUS_INPUT') {
         this.setExternalInput(data as ExternalControllerPayload);
       } else if (data.type === 'NEXUS_CLEAR_INPUT') {
         this.clearExternalInput();
@@ -110,12 +117,14 @@ export class InputManager {
   }
 
   setTouchAxis(x: number, z: number): void {
+    if (this.displayOnly) return;
     this.fireGesture();
     this.touchMoveX = Math.max(-1, Math.min(1, x));
     this.touchMoveZ = Math.max(-1, Math.min(1, z));
   }
 
   setTouchButton(btn: 'shoot' | 'pass' | 'sprint' | 'switch', active: boolean): void {
+    if (this.displayOnly) return;
     this.fireGesture();
     if (btn === 'shoot') this.touchShoot = active;
     else if (btn === 'pass') this.touchPass = active;
@@ -127,23 +136,23 @@ export class InputManager {
     let moveX = 0;
     let moveZ = 0;
 
-    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) moveX += 1;
-    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) moveX -= 1;
-    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) moveZ += 1;
-    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) moveZ -= 1;
+    if (!this.displayOnly && (this.keys.has('KeyD') || this.keys.has('ArrowRight'))) moveX += 1;
+    if (!this.displayOnly && (this.keys.has('KeyA') || this.keys.has('ArrowLeft'))) moveX -= 1;
+    if (!this.displayOnly && (this.keys.has('KeyS') || this.keys.has('ArrowDown'))) moveZ += 1;
+    if (!this.displayOnly && (this.keys.has('KeyW') || this.keys.has('ArrowUp'))) moveZ -= 1;
 
-    let shoot = this.keys.has('Space') || this.touchShoot || this.extShoot;
-    let pass = this.keys.has('KeyX') || this.touchPass || this.extPass;
+    let shoot = (!this.displayOnly && (this.keys.has('Space') || this.touchShoot)) || this.extShoot;
+    let pass = (!this.displayOnly && (this.keys.has('KeyX') || this.touchPass)) || this.extPass;
     let sprint =
-      this.keys.has('ShiftLeft') ||
+      (!this.displayOnly && (this.keys.has('ShiftLeft') ||
       this.keys.has('ShiftRight') ||
-      this.touchSprint ||
+      this.touchSprint)) ||
       this.extSprint;
-    let sw = this.keys.has('KeyC') || this.touchSwitch || this.extSwitch;
-    let pause = this.keys.has('Escape') || this.keys.has('KeyP') || this.extPause;
+    let sw = (!this.displayOnly && (this.keys.has('KeyC') || this.touchSwitch)) || this.extSwitch;
+    let pause = (!this.displayOnly && (this.keys.has('Escape') || this.keys.has('KeyP'))) || this.extPause;
 
     // Hardware gamepad polling
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const pads = !this.displayOnly && navigator.getGamepads ? navigator.getGamepads() : [];
     for (const gp of pads) {
       if (!gp) continue;
       const ax0 = gp.axes[0] ?? 0;
