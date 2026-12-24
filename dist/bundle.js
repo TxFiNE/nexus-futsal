@@ -505,7 +505,7 @@ var GRAVITY = 22;
 var FLOOR_RESTITUTION = 0.56;
 var WALL_RESTITUTION = 0.74;
 var POST_RESTITUTION = 0.82;
-var COURT_FRICTION = 0.982;
+var COURT_FRICTION = 0.991;
 var AIR_DRAG = 0.996;
 var PLAYER_RADIUS = 0.42;
 var PLAYER_WALK_SPEED = 12.2;
@@ -652,10 +652,10 @@ function findBestPassTarget(passer, players, aimX, aimZ) {
     const dx = mate.pos.x - passer.pos.x;
     const dz = mate.pos.z - passer.pos.z;
     const dist = Math.hypot(dx, dz);
-    if (dist < 1.2 || dist > 26) continue;
+    if (dist < 1.2 || dist > 58) continue;
     const dot = dx / dist * nx + dz / dist * nz;
     if (dot < -0.15) continue;
-    const score = dot * 3 - dist * 0.055 + (mate.role === "gk" ? -0.6 : 0.2);
+    const score = dot * 3 - dist * 0.026 + (mate.role === "gk" ? -0.6 : 0.2);
     if (score > bestScore) {
       bestScore = score;
       best = mate;
@@ -840,9 +840,9 @@ function computeAIControl(p, players, ball, difficulty, cb) {
         const dx3 = target.pos.x - p.pos.x;
         const dz3 = target.pos.z - p.pos.z;
         const dist3 = Math.hypot(dx3, dz3);
-        kickBall(p, ball, dx3, dz3, Math.min(18, 9 + dist3 * 0.55), 1.4, false, cb);
+        kickBall(p, ball, dx3, dz3, Math.min(32, 16 + dist3 * 0.4), 1.4, false, cb);
       } else {
-        kickBall(p, ball, attackDir, (Math.random() - 0.5) * 0.5, 16, 2.2, false, cb);
+        kickBall(p, ball, attackDir, (Math.random() - 0.5) * 0.5, 25, 2.8, false, cb);
       }
       return { moveX: 0, moveZ: 0, sprint: false };
     }
@@ -851,8 +851,8 @@ function computeAIControl(p, players, ball, difficulty, cb) {
     const dx2 = targetX2 - p.pos.x;
     const dz2 = clampedZ - p.pos.z;
     const dist2 = Math.hypot(dx2, dz2);
-    const ballHeadingToGoal = attackDir === 1 ? ball.vel.x < -9 : ball.vel.x > 9;
-    const nearOwnGoal = Math.abs(ball.pos.x - ownGoalX) < 6.5;
+    const ballHeadingToGoal = attackDir === 1 ? ball.vel.x < -14 : ball.vel.x > 14;
+    const nearOwnGoal = Math.abs(ball.pos.x - ownGoalX) < 12;
     if (ballHeadingToGoal && nearOwnGoal && p.diveTimer <= 0 && Math.abs(ball.pos.z - p.pos.z) > 0.6) {
       p.diveDir = ball.pos.z > p.pos.z ? 1 : -1;
       p.diveTimer = 0.5;
@@ -864,7 +864,7 @@ function computeAIControl(p, players, ball, difficulty, cb) {
     return {
       moveX: dx2 / dist2 * params.speedScale,
       moveZ: dz2 / dist2 * params.speedScale,
-      sprint: dist2 > 1.2
+      sprint: dist2 > 2.2
     };
   }
   if (ball.ownerId === p.id) {
@@ -883,13 +883,13 @@ function computeAIControl(p, players, ball, difficulty, cb) {
       const d = Math.hypot(other.pos.x - p.pos.x, other.pos.z - p.pos.z);
       if (d < nearestOppDist) nearestOppDist = d;
     }
-    if (nearestOppDist < 2.6 && Math.random() < 0.08 * params.reaction) {
+    if (nearestOppDist < 4.2 && Math.random() < 0.08 * params.reaction) {
       const mate = findBestPassTarget(p, players, attackDir, 0);
       if (mate) {
         const dx2 = mate.pos.x - p.pos.x;
         const dz2 = mate.pos.z - p.pos.z;
         const dist2 = Math.hypot(dx2, dz2);
-        kickBall(p, ball, dx2, dz2, Math.min(18, 9.5 + dist2 * 0.5), 0.7, false, cb);
+        kickBall(p, ball, dx2, dz2, Math.min(32, 16 + dist2 * 0.4), 0.7, false, cb);
         return { moveX: 0, moveZ: 0, sprint: false };
       }
     }
@@ -899,7 +899,7 @@ function computeAIControl(p, players, ball, difficulty, cb) {
     return {
       moveX: goalDx / gLen * params.speedScale,
       moveZ: goalDz / gLen * params.speedScale,
-      sprint: distToGoal > 7 && p.stamina > 35
+      sprint: distToGoal > 16 && p.stamina > 35
     };
   }
   const ballOwner = ball.ownerId ? players.find((x) => x.id === ball.ownerId) : null;
@@ -952,7 +952,7 @@ function computeAIControl(p, players, ball, difficulty, cb) {
   return {
     moveX: dx / dist * params.speedScale * 0.88,
     moveZ: dz / dist * params.speedScale * 0.88,
-    sprint: dist > 6.5 && p.stamina > 45
+    sprint: dist > 12 && p.stamina > 45
   };
 }
 
