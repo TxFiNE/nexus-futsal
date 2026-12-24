@@ -258,7 +258,7 @@ export class ArenaRenderer {
     ctx.fillRect(0, 0, 1024, 6);
     ctx.fillRect(0, 122, 1024, 6);
 
-    const panels = ['NEXUS PLAY', 'NEXUS FUTSAL', 'PRO ARENA 5v5', 'CYBER LEAGUE'];
+    const panels = ['NEXUS PLAY', 'NEXUS FOOTBALL', '11v11 FOOTBALL', 'CYBER LEAGUE'];
     ctx.font = '700 26px "Chakra Petch", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
