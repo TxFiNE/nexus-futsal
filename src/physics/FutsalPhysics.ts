@@ -208,10 +208,10 @@ export function findBestPassTarget(
     const dx = mate.pos.x - passer.pos.x;
     const dz = mate.pos.z - passer.pos.z;
     const dist = Math.hypot(dx, dz);
-    if (dist < 1.2 || dist > 26) continue;
+    if (dist < 1.2 || dist > 58) continue;
     const dot = (dx / dist) * nx + (dz / dist) * nz;
     if (dot < -0.15) continue;
-    const score = dot * 3.0 - dist * 0.055 + (mate.role === 'gk' ? -0.6 : 0.2);
+    const score = dot * 3.0 - dist * 0.026 + (mate.role === 'gk' ? -0.6 : 0.2);
     if (score > bestScore) {
       bestScore = score;
       best = mate;
