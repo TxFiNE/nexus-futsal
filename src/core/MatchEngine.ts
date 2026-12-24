@@ -568,6 +568,8 @@ export class MatchEngine {
     const pass = Boolean(payload.pass);
     const moveX = Number.isFinite(payload.moveX) ? Math.max(-1, Math.min(1, payload.moveX!)) : 0;
     const moveZ = Number.isFinite(payload.moveZ) ? Math.max(-1, Math.min(1, payload.moveZ!)) : 0;
+    const networkPlayer = this.players.find((p) => p.id === playerId);
+    if (networkPlayer) networkPlayer.isNetworkControlled = true;
     this.networkPlayerInputs.set(playerId, {
       moveX, moveZ, shoot,
       shootJustPressed: shoot && !prev.shoot,
@@ -582,9 +584,12 @@ export class MatchEngine {
 
   public clearNetworkPlayerInput(playerId?: string): void {
     if (playerId) {
+      const networkPlayer = this.players.find((p) => p.id === playerId);
+      if (networkPlayer) networkPlayer.isNetworkControlled = false;
       this.networkPlayerInputs.delete(playerId);
       this.networkPlayerPrevious.delete(playerId);
     } else {
+      for (const p of this.players) p.isNetworkControlled = false;
       this.networkPlayerInputs.clear();
       this.networkPlayerPrevious.clear();
     }
