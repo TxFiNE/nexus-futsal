@@ -2024,10 +2024,13 @@ var ArenaRenderer = class {
     this.camera = new THREE3.PerspectiveCamera(46, 16 / 9, 0.2, 260);
     if (this.goalCheerTimer > 0) {
       const shake = Math.sin(timeNow * 34) * 0.32 * (this.goalCheerTimer / 3.5);
-      this.camPos.x += shake;
-      this.camPos.y += Math.abs(shake) * 0.16;
     }
     this.camera.position.copy(this.camPos);
+    if (this.goalCheerTimer > 0) {
+      const shake = Math.sin(timeNow * 34) * 0.32 * (this.goalCheerTimer / 3.5);
+      this.camera.position.x += shake;
+      this.camera.position.y += Math.abs(shake) * 0.16;
+    }
     this.contactShadowMat = this.createContactShadowMaterial();
     this.setupLights();
     this.buildArenaShell();
