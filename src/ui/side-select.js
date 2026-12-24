@@ -5,14 +5,12 @@
     ['btn-training', 'training']
   ]);
   let active = false;
-  let activeMode = 'quick';
 
   function openSidePicker(mode) {
     if (active) return;
     const api = window.NexusFutsalAPI;
     if (!api) return;
     active = true;
-    activeMode = mode;
 
     const fa = document.documentElement.lang === 'fa' || document.documentElement.dir === 'rtl';
     const labels = fa ? {
@@ -111,8 +109,7 @@
     if (!api) return;
     const state = api.getState?.();
     if (state?.screen !== 'playing') {
-      if (data.mode === 'training' || activeMode === 'training') api.startTraining();
-      else api.startQuickMatch();
+      api.startQuickMatch();
     }
     const hostPlayerId = data.hostPlayerId || (data.side === 'home' ? 'away_fwd' : 'home_fwd');
     api.setLocalPlayerId(hostPlayerId);
