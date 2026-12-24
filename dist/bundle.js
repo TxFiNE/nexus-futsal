@@ -1850,6 +1850,7 @@ var InputManager = class {
       if (data.type === "NEXUS_SET_DISPLAY_ONLY") {
         this.displayOnly = data.value !== false;
         this.keys.clear();
+        document.getElementById("touch-controls")?.classList.add("hidden");
         this.touchMoveX = this.touchMoveZ = 0;
         this.touchShoot = this.touchPass = this.touchSprint = this.touchSwitch = false;
       } else if (data.type === "NEXUS_INPUT") {
