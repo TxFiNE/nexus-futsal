@@ -1118,6 +1118,7 @@ var MatchEngine = class {
     customHomeSecondary: null
   };
   players = [];
+  localPlayerId = null;
   networkPlayerInputs = /* @__PURE__ */ new Map();
   networkPlayerPrevious = /* @__PURE__ */ new Map();
   ball = {
@@ -1500,6 +1501,10 @@ var MatchEngine = class {
       this.replayBuffer.shift();
     }
   }
+  setLocalPlayerId(playerId) {
+    this.localPlayerId = playerId;
+    if (playerId) for (const p of this.players) p.isControlled = p.id === playerId;
+  }
   setNetworkPlayerInput(playerId, payload) {
     const allowed = new Set(["home_def", "home_mid_l", "home_mid_r", "home_fwd", "away_def", "away_mid_l", "away_mid_r", "away_fwd"]);
     if (!allowed.has(playerId)) return;
@@ -1588,16 +1593,16 @@ var MatchEngine = class {
     }
     if (this.ball.ownerId) {
       const owner = this.players.find((p) => p.id === this.ball.ownerId);
-      if (owner && owner.side === "home" && owner.role !== "gk" && !owner.isControlled && !this.networkPlayerInputs.has(owner.id)) {
+      if (!this.localPlayerId && owner && owner.side === "home" && owner.role !== "gk" && !owner.isControlled && !this.networkPlayerInputs.has(owner.id)) {
         for (const p of this.players) p.isControlled = p.id === owner.id;
       }
       if (owner?.side === "home") this.stats.homePossessionTime += dt;
       else if (owner?.side === "away") this.stats.awayPossessionTime += dt;
     }
-    if (inputState.switchPlayerJustPressed) {
+    if (inputState.switchPlayerJustPressed && !this.localPlayerId) {
       this.switchControlledPlayer(true);
     }
-    const controlled = this.players.find((p) => p.isControlled) ?? this.players[0];
+    const controlled = this.players.find((p) => p.id === this.localPlayerId) ?? this.players.find((p) => p.isControlled) ?? this.players[0];
     for (const p of this.players) {
       const hasBall = this.ball.ownerId === p.id;
       const playerInput = p.id === controlled.id ? inputState : this.networkPlayerInputs.get(p.id);
@@ -1750,6 +1755,7 @@ var MatchEngine = class {
       version: "1.0.0",
       setInput: (payload) => this.input.setExternalInput(payload),
       clearInput: () => this.input.clearExternalInput(),
+      setLocalPlayerId: (playerId) => this.setLocalPlayerId(playerId),
       setNetworkPlayerInput: (playerId, payload) => this.setNetworkPlayerInput(playerId, payload),
       clearNetworkPlayerInput: (playerId) => this.clearNetworkPlayerInput(playerId),
       startQuickMatch: (opts) => this.startMatch("quick", opts),
@@ -1770,6 +1776,12 @@ var MatchEngine = class {
       })
     };
     window.parent?.postMessage({ type: "NEXUS_FUTSAL_READY", version: "1.0.0" }, "*");
+    window.addEventListener("message", (event) => {
+      const data = event.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "NEXUS_NETWORK_PLAYER_INPUT" && typeof data.playerId === "string") this.setNetworkPlayerInput(data.playerId, data.state || {});
+      else if (data.type === "NEXUS_CLEAR_NETWORK_INPUT") this.clearNetworkPlayerInput(data.playerId);
+    });
   }
   isReady() {
     return this.ready;
@@ -1944,6 +1956,7 @@ var InputManager = class {
     this.prevPass = pass;
     this.prevSwitch = sw;
     this.prevPause = pause;
+    if (window.parent !== window) window.parent.postMessage({ type: "NEXUS_FUTSAL_LOCAL_INPUT", state }, "*");
     return state;
   }
   dispose() {
