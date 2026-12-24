@@ -3,7 +3,7 @@ export type GraphicsQuality = 'low' | 'medium' | 'high';
 export type GameMode = 'quick' | 'tournament' | 'training';
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export type TeamSide = 'home' | 'away';
-export type PlayerRole = 'gk' | 'def' | 'mid_l' | 'mid_r' | 'fwd';
+export type PlayerRole = 'gk' | 'def_l' | 'def_c1' | 'def_c2' | 'def_r' | 'mid_l' | 'mid_c' | 'mid_r' | 'wing_l' | 'wing_r' | 'fwd';
 
 export type ScreenState =
   | 'title'
