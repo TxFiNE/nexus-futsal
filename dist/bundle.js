@@ -491,14 +491,14 @@ var AudioController = class {
 import * as THREE from "three";
 
 // src/core/constants.ts
-var COURT_LENGTH = 36;
-var COURT_WIDTH = 20;
+var COURT_LENGTH = 100;
+var COURT_WIDTH = 64;
 var HALF_LENGTH = COURT_LENGTH / 2;
 var HALF_WIDTH = COURT_WIDTH / 2;
-var GOAL_WIDTH = 3.8;
+var GOAL_WIDTH = 7.32;
 var HALF_GOAL_WIDTH = GOAL_WIDTH / 2;
-var GOAL_HEIGHT = 2.15;
-var GOAL_DEPTH = 1.25;
+var GOAL_HEIGHT = 2.44;
+var GOAL_DEPTH = 2.4;
 var GOAL_POST_RADIUS = 0.08;
 var BALL_RADIUS = 0.22;
 var GRAVITY = 22;
@@ -508,32 +508,20 @@ var POST_RESTITUTION = 0.82;
 var COURT_FRICTION = 0.982;
 var AIR_DRAG = 0.996;
 var PLAYER_RADIUS = 0.42;
-var PLAYER_WALK_SPEED = 7.4;
-var PLAYER_SPRINT_SPEED = 10.6;
-var PLAYER_GK_SPEED = 6.6;
-var PLAYER_ACCEL = 26;
-var DRIBBLE_SPEED_FACTOR = 0.91;
-var STAMINA_DRAIN_PER_SEC = 28;
-var STAMINA_REGEN_PER_SEC = 18;
+var PLAYER_WALK_SPEED = 12.2;
+var PLAYER_SPRINT_SPEED = 16.8;
+var PLAYER_GK_SPEED = 9.5;
+var PLAYER_ACCEL = 38;
+var DRIBBLE_SPEED_FACTOR = 0.94;
+var STAMINA_DRAIN_PER_SEC = 22;
+var STAMINA_REGEN_PER_SEC = 16;
 var FIXED_DT = 1 / 60;
 var REPLAY_FPS = 60;
 var REPLAY_SECONDS = 3.2;
 var REPLAY_MAX_FRAMES = Math.floor(REPLAY_FPS * REPLAY_SECONDS);
 var DEFAULT_MATCH_DURATION = 180;
-var ROLE_ANCHORS = {
-  gk: { x: -16.7, z: 0 },
-  def: { x: -9.5, z: 0 },
-  mid_l: { x: -3.2, z: -5.4 },
-  mid_r: { x: -3.2, z: 5.4 },
-  fwd: { x: -1.1, z: 0 }
-};
-var KICKOFF_POSITIONS = {
-  gk: { x: -16.8, z: 0 },
-  def: { x: -10, z: 0 },
-  mid_l: { x: -4.2, z: -5.2 },
-  mid_r: { x: -4.2, z: 5.2 },
-  fwd: { x: -1.2, z: 0 }
-};
+var ROLE_ANCHORS = {gk:{x:-47,z:0},def_l:{x:-37,z:-14},def_c1:{x:-39,z:-5},def_c2:{x:-39,z:5},def_r:{x:-37,z:14},mid_l:{x:-23,z:-18},mid_c:{x:-25,z:0},mid_r:{x:-23,z:18},wing_l:{x:-8,z:-25},wing_r:{x:-8,z:25},fwd:{x:-5,z:0}};
+var KICKOFF_POSITIONS = {gk:{x:-47,z:0},def_l:{x:-37,z:-14},def_c1:{x:-40,z:-5},def_c2:{x:-40,z:5},def_r:{x:-37,z:14},mid_l:{x:-23,z:-18},mid_c:{x:-25,z:0},mid_r:{x:-23,z:18},wing_l:{x:-8,z:-25},wing_r:{x:-8,z:25},fwd:{x:-5,z:0}};
 
 // src/physics/FutsalPhysics.ts
 function stepPlayerMovement(p, moveX, moveZ, wantSprint, hasBall, dt) {
@@ -881,11 +869,11 @@ function computeAIControl(p, players, ball, difficulty, cb) {
   }
   if (ball.ownerId === p.id) {
     const distToGoal = Math.hypot(enemyGoalX - p.pos.x, -p.pos.z);
-    if (distToGoal < 12.5 && Math.abs(p.pos.z) < 6.5) {
+    if (distToGoal < 28 && Math.abs(p.pos.z) < 15) {
       const aimZ = (Math.random() - 0.5) * (HALF_GOAL_WIDTH * 1.5) * (1.2 - params.shotAccuracy * 0.4);
       const dx2 = enemyGoalX - p.pos.x;
       const dz2 = aimZ - p.pos.z;
-      const power = 18.5 + Math.random() * 5.5;
+      const power = 27 + Math.random() * 8;
       kickBall(p, ball, dx2, dz2, power, 2.2 + Math.random() * 1.8, true, cb);
       return { moveX: 0, moveZ: 0, sprint: false };
     }
@@ -1056,8 +1044,8 @@ function getTeamById(id) {
 }
 
 // src/core/MatchEngine.ts
-var ROLES = ["gk", "def", "mid_l", "mid_r", "fwd"];
-var NUMBERS = [1, 4, 7, 10, 9];
+var ROLES = ["gk", "def_l", "def_c1", "def_c2", "def_r", "mid_l", "mid_c", "mid_r", "wing_l", "wing_r", "fwd"];
+var NUMBERS = [1, 3, 4, 5, 2, 6, 8, 10, 11, 7, 9];
 var DEFAULT_USER_SETTINGS = {
   language: "en",
   graphics: "medium",
@@ -1211,7 +1199,7 @@ var MatchEngine = class {
     const homeTeam = getTeamById(this.matchSettings.homeTeamId);
     const awayTeam = getTeamById(this.matchSettings.awayTeamId);
     this.players = [];
-    const homeRoles = mode === "training" ? ["fwd", "mid_l", "mid_r"] : ROLES;
+    const homeRoles = mode === "training" ? ["gk", "def_c1", "mid_l", "mid_r", "fwd"] : ROLES;
     homeRoles.forEach((role, idx) => {
       const kp = KICKOFF_POSITIONS[role];
       this.players.push({
@@ -1219,7 +1207,7 @@ var MatchEngine = class {
         side: "home",
         role,
         number: NUMBERS[ROLES.indexOf(role)],
-        name: homeTeam.rosterNames[ROLES.indexOf(role)] ?? `P${idx + 1}`,
+        name: homeTeam.rosterNames[ROLES.indexOf(role)] ?? `${homeTeam.shortName} ${NUMBERS[ROLES.indexOf(role)]}`,
         pos: { x: kp.x, y: 0, z: kp.z },
         vel: { x: 0, y: 0, z: 0 },
         facing: Math.PI / 2,
@@ -1243,7 +1231,7 @@ var MatchEngine = class {
         side: "away",
         role,
         number: NUMBERS[ROLES.indexOf(role)],
-        name: awayTeam.rosterNames[ROLES.indexOf(role)] ?? `CPU${idx + 1}`,
+        name: awayTeam.rosterNames[ROLES.indexOf(role)] ?? `${awayTeam.shortName} ${NUMBERS[ROLES.indexOf(role)]}`,
         pos: { x: -kp.x, y: 0, z: kp.z },
         vel: { x: 0, y: 0, z: 0 },
         facing: -Math.PI / 2,
@@ -1276,7 +1264,7 @@ var MatchEngine = class {
     for (const p of this.players) {
       const kp = KICKOFF_POSITIONS[p.role];
       const sign = p.side === "home" ? 1 : -1;
-      const offset = p.role === "fwd" && p.side !== kickoffSide ? -2.2 * sign : 0;
+      const offset = p.role === "fwd" && p.side !== kickoffSide ? -3.2 * sign : 0;
       p.pos.x = kp.x * sign + offset;
       p.pos.z = kp.z;
       p.pos.y = 0;
@@ -1626,7 +1614,7 @@ var MatchEngine = class {
             const gLen = Math.hypot(toGoalX, toGoalZ) || 1;
             const dirX = aimX > 0.15 ? aimX * 0.72 + toGoalX / gLen * 0.28 : aimX;
             const dirZ = aimX > 0.15 ? aimZ * 0.72 + toGoalZ / gLen * 0.28 : aimZ;
-            const power = 16.5 + charge * 11.5;
+            const power = 25 + charge * 16;
             const loft = 1.6 + charge * 3.4;
             kickBall(p, this.ball, dirX, dirZ, power, loft, true, this.physicsCallbacks);
           }
@@ -1636,14 +1624,14 @@ var MatchEngine = class {
               const dx = target.pos.x - p.pos.x;
               const dz = target.pos.z - p.pos.z;
               const dist = Math.hypot(dx, dz);
-              kickBall(p, this.ball, dx, dz, Math.min(19, 10 + dist * 0.52), 0.75, false, this.physicsCallbacks);
+              kickBall(p, this.ball, dx, dz, Math.min(34, 18 + dist * 0.42), 0.75, false, this.physicsCallbacks);
               if (target.role !== "gk") {
                 for (const pl of this.players) pl.isControlled = pl.id === target.id;
               }
             } else {
               const ax = Math.hypot(playerInput.moveX, playerInput.moveZ) > 0.15 ? playerInput.moveX : Math.sin(p.facing);
               const az = Math.hypot(playerInput.moveX, playerInput.moveZ) > 0.15 ? playerInput.moveZ : Math.cos(p.facing);
-              kickBall(p, this.ball, ax, az, 14.5, 0.6, false, this.physicsCallbacks);
+              kickBall(p, this.ball, ax, az, 23, 0.9), false, this.physicsCallbacks);
             }
           }
         } else {
