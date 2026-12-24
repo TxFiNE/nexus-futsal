@@ -196,6 +196,9 @@ export class InputManager {
     this.prevSwitch = sw;
     this.prevPause = pause;
 
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: 'NEXUS_FUTSAL_LOCAL_INPUT', state }, '*');
+    }
     return state;
   }
 
