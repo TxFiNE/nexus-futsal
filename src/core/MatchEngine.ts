@@ -77,6 +77,7 @@ export class MatchEngine {
   };
 
   public players: PlayerEntity[] = [];
+  private localPlayerId: string | null = null;
   private networkPlayerInputs = new Map<string, InputState>();
   private networkPlayerPrevious = new Map<string, { shoot: boolean; pass: boolean }>();
   public ball: BallEntity = {
@@ -554,6 +555,11 @@ export class MatchEngine {
     }
   }
 
+  public setLocalPlayerId(playerId: string | null): void {
+    this.localPlayerId = playerId;
+    if (playerId) for (const p of this.players) p.isControlled = p.id === playerId;
+  }
+
   public setNetworkPlayerInput(playerId: string, payload: Partial<InputState>): void {
     const allowed = new Set(['home_def', 'home_mid_l', 'home_mid_r', 'home_fwd', 'away_def', 'away_mid_l', 'away_mid_r', 'away_fwd']);
     if (!allowed.has(playerId)) return;
@@ -655,18 +661,18 @@ export class MatchEngine {
     // Auto-switch to home outfield player who just won the ball
     if (this.ball.ownerId) {
       const owner = this.players.find((p) => p.id === this.ball.ownerId);
-      if (owner && owner.side === 'home' && owner.role !== 'gk' && !owner.isControlled && !this.networkPlayerInputs.has(owner.id)) {
+      if (!this.localPlayerId && owner && owner.side === 'home' && owner.role !== 'gk' && !owner.isControlled && !this.networkPlayerInputs.has(owner.id)) {
         for (const p of this.players) p.isControlled = p.id === owner.id;
       }
       if (owner?.side === 'home') this.stats.homePossessionTime += dt;
       else if (owner?.side === 'away') this.stats.awayPossessionTime += dt;
     }
 
-    if (inputState.switchPlayerJustPressed) {
+    if (inputState.switchPlayerJustPressed && !this.localPlayerId) {
       this.switchControlledPlayer(true);
     }
 
-    const controlled = this.players.find((p) => p.isControlled) ?? this.players[0];
+    const controlled = this.players.find((p) => p.id === this.localPlayerId) ?? this.players.find((p) => p.isControlled) ?? this.players[0];
 
     // Process each player
     for (const p of this.players) {
@@ -858,6 +864,7 @@ export class MatchEngine {
       resume: () => this.resume(),
       setLanguage: (lang) => this.setLanguage(lang),
       setGraphicsQuality: (q) => this.setGraphicsQuality(q),
+      setLocalPlayerId: (playerId) => this.setLocalPlayerId(playerId),
       setNetworkPlayerInput: (playerId, payload) => this.setNetworkPlayerInput(playerId, payload),
       clearNetworkPlayerInput: (playerId) => this.clearNetworkPlayerInput(playerId),
       getState: () => ({
@@ -872,8 +879,17 @@ export class MatchEngine {
       }),
     };
 
+    window.addEventListener('message', (event) => {
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'NEXUS_NETWORK_PLAYER_INPUT' && typeof data.playerId === 'string') {
+        this.setNetworkPlayerInput(data.playerId, data.state ?? {});
+      } else if (data.type === 'NEXUS_CLEAR_NETWORK_INPUT') {
+        this.clearNetworkPlayerInput(data.playerId);
+      }
+    });
     // Broadcast readiness to parent iframe (NEXUS PLAY host)
-    window.parent?.postMessage({ type: 'NEXUS_FUTSAL_READY', version: '1.0.0' }, '*');
+    window.parent?.postMessage({ type: 'NEXUS_FUTSAL_READY', version: '1.1.0' }, '*');
   }
 
   isReady(): boolean {
