@@ -44,9 +44,9 @@ export function computeAIControl(
         const dx = target.pos.x - p.pos.x;
         const dz = target.pos.z - p.pos.z;
         const dist = Math.hypot(dx, dz);
-        kickBall(p, ball, dx, dz, Math.min(18, 9 + dist * 0.55), 1.4, false, cb);
+        kickBall(p, ball, dx, dz, Math.min(32, 16 + dist * 0.4), 1.4, false, cb);
       } else {
-        kickBall(p, ball, attackDir, (Math.random() - 0.5) * 0.5, 16, 2.2, false, cb);
+        kickBall(p, ball, attackDir, (Math.random() - 0.5) * 0.5, 25, 2.8, false, cb);
       }
       return { moveX: 0, moveZ: 0, sprint: false };
     }
@@ -60,7 +60,7 @@ export function computeAIControl(
 
     // Dive trigger if fast shot approaching own goal
     const ballHeadingToGoal = attackDir === 1 ? ball.vel.x < -9.0 : ball.vel.x > 9.0;
-    const nearOwnGoal = Math.abs(ball.pos.x - ownGoalX) < 6.5;
+    const nearOwnGoal = Math.abs(ball.pos.x - ownGoalX) < 12;
     if (ballHeadingToGoal && nearOwnGoal && p.diveTimer <= 0 && Math.abs(ball.pos.z - p.pos.z) > 0.6) {
       p.diveDir = ball.pos.z > p.pos.z ? 1 : -1;
       p.diveTimer = 0.5;
@@ -73,7 +73,7 @@ export function computeAIControl(
     return {
       moveX: (dx / dist) * params.speedScale,
       moveZ: (dz / dist) * params.speedScale,
-      sprint: dist > 1.2,
+      sprint: dist > 2.2,
     };
   }
 
@@ -82,11 +82,11 @@ export function computeAIControl(
     const distToGoal = Math.hypot(enemyGoalX - p.pos.x, -p.pos.z);
 
     // Shoot if within range
-    if (distToGoal < 12.5 && Math.abs(p.pos.z) < 6.5) {
+    if (distToGoal < 28 && Math.abs(p.pos.z) < 15) {
       const aimZ = (Math.random() - 0.5) * (HALF_GOAL_WIDTH * 1.5) * (1.2 - params.shotAccuracy * 0.4);
       const dx = enemyGoalX - p.pos.x;
       const dz = aimZ - p.pos.z;
-      const power = 18.5 + Math.random() * 5.5;
+      const power = 27 + Math.random() * 8;
       kickBall(p, ball, dx, dz, power, 2.2 + Math.random() * 1.8, true, cb);
       return { moveX: 0, moveZ: 0, sprint: false };
     }
@@ -99,13 +99,13 @@ export function computeAIControl(
       if (d < nearestOppDist) nearestOppDist = d;
     }
 
-    if (nearestOppDist < 2.6 && Math.random() < 0.08 * params.reaction) {
+    if (nearestOppDist < 4.2 && Math.random() < 0.08 * params.reaction) {
       const mate = findBestPassTarget(p, players, attackDir, 0);
       if (mate) {
         const dx = mate.pos.x - p.pos.x;
         const dz = mate.pos.z - p.pos.z;
         const dist = Math.hypot(dx, dz);
-        kickBall(p, ball, dx, dz, Math.min(18, 9.5 + dist * 0.5), 0.7, false, cb);
+        kickBall(p, ball, dx, dz, Math.min(32, 16 + dist * 0.4), 0.7, false, cb);
         return { moveX: 0, moveZ: 0, sprint: false };
       }
     }
@@ -178,7 +178,7 @@ export function computeAIControl(
   const dz = targetZ - p.pos.z;
   const dist = Math.hypot(dx, dz);
 
-  if (dist < 0.65) {
+  if (dist < 1.2) {
     // Face the ball while holding position
     p.facing = Math.atan2(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
     return { moveX: 0, moveZ: 0, sprint: false };
@@ -187,6 +187,6 @@ export function computeAIControl(
   return {
     moveX: (dx / dist) * params.speedScale * 0.88,
     moveZ: (dz / dist) * params.speedScale * 0.88,
-    sprint: dist > 6.5 && p.stamina > 45,
+    sprint: dist > 12 && p.stamina > 45,
   };
 }
