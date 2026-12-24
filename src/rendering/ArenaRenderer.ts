@@ -98,15 +98,7 @@ export class ArenaRenderer {
     this.scene.fog = new THREE.Fog('#090b12', 105, 220);
 
     this.camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.2, 260);
-    if (this.goalCheerTimer > 0) {
-      const shake = Math.sin(timeNow * 34) * 0.32 * (this.goalCheerTimer / 3.5);
-    }
     this.camera.position.copy(this.camPos);
-    if (this.goalCheerTimer > 0) {
-      const shake = Math.sin(timeNow * 34) * 0.32 * (this.goalCheerTimer / 3.5);
-      this.camera.position.x += shake;
-      this.camera.position.y += Math.abs(shake) * 0.16;
-    }
 
     this.contactShadowMat = this.createContactShadowMaterial();
 
@@ -1106,6 +1098,11 @@ export class ArenaRenderer {
     }
 
     this.camera.position.copy(this.camPos);
+    if (this.goalCheerTimer > 0) {
+      const shake = Math.sin(timeNow * 34) * 0.32 * (this.goalCheerTimer / 3.5);
+      this.camera.position.x += shake;
+      this.camera.position.y += Math.abs(shake) * 0.16;
+    }
     this.camera.lookAt(this.camLook);
 
     this.renderer.render(this.scene, this.camera);
