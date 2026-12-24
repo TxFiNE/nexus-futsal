@@ -1,11 +1,11 @@
-# NEXUS FUTSAL — 3D Indoor Arena Football
+# NEXUS FOOTBALL — 3D Stadium Football
 
-**NEXUS FUTSAL** is a 3D 5v5 indoor futsal game built with **Three.js (WebGL2)** and modular **TypeScript**, designed to run standalone in any modern browser or embedded inside an `<iframe>` on the **NEXUS PLAY** gaming platform.
+**NEXUS FOOTBALL** is a 3D 11v11 football game built with **Three.js (WebGL2)** and modular **TypeScript**, designed to run standalone in any modern browser or embedded inside an `<iframe>` on the **NEXUS PLAY** gaming platform.
 
 ## Features
-- **5v5 Indoor Futsal**: 4 outfield players + 1 goalkeeper per side with responsive dribbling, power shooting, directional passing, sprinting, tackling, and player switching.
+- **11v11 Football**: 10 outfield players + 1 goalkeeper per side with responsive dribbling, power shooting, directional passing, sprinting, tackling, and player switching.
 - **Game Modes**:
-  - **Quick Match**: 5v5 match against AI with team selection, custom kit colors, match duration, and AI difficulty.
+  - **Quick Match**: 11v11 match against AI with team selection, custom kit colors, match duration, and AI difficulty.
   - **Tournament (NEXUS CUP)**: Knockout bracket (Semifinals + Grand Final) with original fictional clubs.
   - **Training Arena**: Free practice with moving target ring and goalkeeper.
 - **3D Arena & Broadcast Presentation**: Original Blender `.glb` player, ball, and goal models, procedural court markings, NEXUS advertising boards, instanced stadium crowd, smooth follow camera, and slow-motion **Instant Goal Replay**.
@@ -81,4 +81,4 @@ npx serve -l 8080 .
 
 Then open **http://localhost:8080** in Chrome, Edge, Firefox, or Safari.
 
-See [INTEGRATION.md](INTEGRATION.md) for embedding NEXUS FUTSAL in an `<iframe>` and connecting external controllers via `window.NexusFutsalAPI` or `window.postMessage`.
+See [INTEGRATION.md](INTEGRATION.md) for embedding NEXUS FOOTBALL in an `<iframe>` and connecting external controllers via `window.NexusFutsalAPI` or `window.postMessage`.
