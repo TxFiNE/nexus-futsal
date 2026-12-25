@@ -561,8 +561,8 @@ export class MatchEngine {
   }
 
   public setNetworkPlayerInput(playerId: string, payload: Partial<InputState>): void {
-    const allowed = new Set(['home_def', 'home_mid_l', 'home_mid_r', 'home_fwd', 'away_def', 'away_mid_l', 'away_mid_r', 'away_fwd']);
-    if (!allowed.has(playerId)) return;
+    // Validate against the live roster so every 11-a-side role can be controlled.
+    if (!this.players.some((player) => player.id === playerId)) return;
     const prev = this.networkPlayerPrevious.get(playerId) ?? { shoot: false, pass: false };
     const shoot = Boolean(payload.shoot);
     const pass = Boolean(payload.pass);
