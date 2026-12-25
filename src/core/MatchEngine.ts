@@ -179,7 +179,12 @@ export class MatchEngine {
 
     this.applyUserSettings(false);
     this.spawnMatchRoster('quick');
-    await this.renderer.warmup();
+    // Shader pre-compilation can stall indefinitely on some mobile WebGL drivers.
+    // Start the game after a short best-effort warmup instead of trapping the loading gate.
+    await Promise.race([
+      this.renderer.warmup().catch((err) => console.warn('Shader warmup skipped:', err)),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 1800)),
+    ]);
 
     this.ready = true;
     this.updateWindowGameState();
