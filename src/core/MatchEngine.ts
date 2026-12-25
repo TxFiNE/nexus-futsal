@@ -175,25 +175,11 @@ export class MatchEngine {
       sfxVolume: Number.isFinite(saved.sfxVolume) ? saved.sfxVolume! : DEFAULT_USER_SETTINGS.sfxVolume,
     };
 
-    // Audio is optional: never let a stalled audio request block the game.
-    const audioLoad = this.audio.preload().catch((err) => console.warn('Audio preload skipped:', err));
-    await Promise.race([
-      this.renderer.loadAssets(),
-      new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('3D models did not finish loading within 20 seconds. Check the model asset URLs/network.')), 20000)),
-    ]);
-    await Promise.race([
-      audioLoad,
-      new Promise<void>((resolve) => window.setTimeout(resolve, 2200)),
-    ]);
+    await Promise.all([this.renderer.loadAssets(), this.audio.preload()]);
 
     this.applyUserSettings(false);
     this.spawnMatchRoster('quick');
-    // Shader pre-compilation can stall indefinitely on some mobile WebGL drivers.
-    // Start the game after a short best-effort warmup instead of trapping the loading gate.
-    await Promise.race([
-      this.renderer.warmup().catch((err) => console.warn('Shader warmup skipped:', err)),
-      new Promise<void>((resolve) => window.setTimeout(resolve, 1800)),
-    ]);
+    await this.renderer.warmup();
 
     this.ready = true;
     this.updateWindowGameState();
@@ -575,8 +561,8 @@ export class MatchEngine {
   }
 
   public setNetworkPlayerInput(playerId: string, payload: Partial<InputState>): void {
-    // Validate against the live roster so every 11-a-side role can be controlled.
-    if (!this.players.some((player) => player.id === playerId)) return;
+    const allowed = new Set(['home_def', 'home_mid_l', 'home_mid_r', 'home_fwd', 'away_def', 'away_mid_l', 'away_mid_r', 'away_fwd']);
+    if (!allowed.has(playerId)) return;
     const prev = this.networkPlayerPrevious.get(playerId) ?? { shoot: false, pass: false };
     const shoot = Boolean(payload.shoot);
     const pass = Boolean(payload.pass);
