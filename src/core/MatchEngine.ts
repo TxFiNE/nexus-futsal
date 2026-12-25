@@ -175,7 +175,16 @@ export class MatchEngine {
       sfxVolume: Number.isFinite(saved.sfxVolume) ? saved.sfxVolume! : DEFAULT_USER_SETTINGS.sfxVolume,
     };
 
-    await Promise.all([this.renderer.loadAssets(), this.audio.preload()]);
+    // Audio is optional: never let a stalled audio request block the game.
+    const audioLoad = this.audio.preload().catch((err) => console.warn('Audio preload skipped:', err));
+    await Promise.race([
+      this.renderer.loadAssets(),
+      new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('3D models did not finish loading within 20 seconds. Check the model asset URLs/network.')), 20000)),
+    ]);
+    await Promise.race([
+      audioLoad,
+      new Promise<void>((resolve) => window.setTimeout(resolve, 2200)),
+    ]);
 
     this.applyUserSettings(false);
     this.spawnMatchRoster('quick');
