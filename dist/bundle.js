@@ -1161,7 +1161,7 @@ var MatchEngine = class {
     await Promise.all([this.renderer.loadAssets(), this.audio.preload()]);
     this.applyUserSettings(false);
     this.spawnMatchRoster("quick");
-    await this.renderer.warmup();
+    await Promise.race([this.renderer.warmup().catch((err) => console.warn('Shader warmup skipped:', err)), new Promise((resolve) => window.setTimeout(resolve, 1800))]);
     this.ready = true;
     this.updateWindowGameState();
     this.startLoop();
