@@ -1654,7 +1654,7 @@ var MatchEngine = class {
             } else {
               const ax = Math.hypot(playerInput.moveX, playerInput.moveZ) > 0.15 ? playerInput.moveX : Math.sin(p.facing);
               const az = Math.hypot(playerInput.moveX, playerInput.moveZ) > 0.15 ? playerInput.moveZ : Math.cos(p.facing);
-              kickBall(p, this.ball, ax, az, 23, 0.9), false, this.physicsCallbacks);
+              kickBall(p, this.ball, ax, az, 23, 0.9, false, this.physicsCallbacks);
             }
           }
         } else {
