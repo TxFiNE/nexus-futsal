@@ -25,6 +25,19 @@
       <div class="loader-bar"></div>
     </div>
   </div>
+  <script>
+    window.addEventListener("error", function(event) {
+      if (!event || !event.message) return;
+      const gate = document.getElementById("loading-gate");
+      if (!gate || gate.dataset.gate === "ready") return;
+      gate.dataset.gate = "error";
+      gate.innerHTML = '<div class="title-logo" style="font-size:28px">NEXUS FOOTBALL</div><p style="max-width:min(90vw,540px);margin:18px auto;color:#fca5a5;text-align:center;line-height:1.65;font:500 14px system-ui"></p><button style="padding:12px 24px;border:0;border-radius:10px;background:#2563eb;color:white;font-weight:700" onclick="location.reload()">RELOAD GAME</button>';
+      gate.querySelector("p").textContent = "Game script error: " + event.message;
+    }, true);
+    window.addEventListener("unhandledrejection", function(event) {
+      console.error("NEXUS startup rejection:", event.reason);
+    });
+  </script>
   <script type="module" src="dist/bundle.js"></script>
   <script src="src/ui/side-select.js"></script>
 </body>
