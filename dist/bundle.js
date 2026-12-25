@@ -1494,8 +1494,7 @@ var MatchEngine = class {
     if (playerId) for (const p of this.players) p.isControlled = p.id === playerId;
   }
   setNetworkPlayerInput(playerId, payload) {
-    const allowed = new Set(["home_def", "home_mid_l", "home_mid_r", "home_fwd", "away_def", "away_mid_l", "away_mid_r", "away_fwd"]);
-    if (!allowed.has(playerId)) return;
+    if (!this.players.some((player) => player.id === playerId)) return;
     const prev = this.networkPlayerPrevious.get(playerId) ?? { shoot: false, pass: false };
     const shoot = Boolean(payload.shoot);
     const pass = Boolean(payload.pass);
