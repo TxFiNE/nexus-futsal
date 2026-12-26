@@ -1061,9 +1061,9 @@ export class ArenaRenderer {
     if (isMenu) {
       this.orbitAngle += dt * 0.16;
       targetCamPos.set(
-        Math.sin(this.orbitAngle) * 62,
-        38 + Math.sin(this.orbitAngle * 0.5) * 3.5,
-        Math.cos(this.orbitAngle) * 66
+        Math.sin(this.orbitAngle) * 52,
+        34 + Math.sin(this.orbitAngle * 0.5) * 3,
+        Math.cos(this.orbitAngle) * 56
       );
       targetLook.set(0, 0.8, 0);
       this.camPos.lerp(targetCamPos, Math.min(1, dt * 3.5));
@@ -1073,16 +1073,16 @@ export class ArenaRenderer {
       const goalX = lastScoringSide === 'home' ? HALF_LENGTH : -HALF_LENGTH;
       const sideSign = lastScoringSide === 'home' ? 1 : -1;
       targetCamPos.set(
-        goalX - sideSign * 18 + Math.sin(timeNow * 0.8) * 5,
-        15,
-        28
+        goalX - sideSign * 14 + Math.sin(timeNow * 0.8) * 4,
+        12,
+        22
       );
       targetLook.set(ballX, Math.max(0.8, ballY), ballZ);
       this.camPos.lerp(targetCamPos, Math.min(1, dt * 4.5));
       this.camLook.lerp(targetLook, Math.min(1, dt * 7.0));
     } else if (phase === 'goal_celebration') {
       const goalX = lastScoringSide === 'home' ? HALF_LENGTH : -HALF_LENGTH;
-      targetCamPos.set(goalX * 0.72, 18, 34);
+      targetCamPos.set(goalX * 0.72, 14, 27);
       targetLook.set(ballX, 1.1, ballZ);
       this.camPos.lerp(targetCamPos, Math.min(1, dt * 3.5));
       this.camLook.lerp(targetLook, Math.min(1, dt * 5.0));
@@ -1091,8 +1091,8 @@ export class ArenaRenderer {
       const focusX = controlled ? ballX * 0.62 + controlled.pos.x * 0.38 : ballX;
       const focusZ = controlled ? ballZ * 0.55 + controlled.pos.z * 0.45 : ballZ;
       const clampedX = Math.max(-36, Math.min(36, focusX));
-      targetCamPos.set(clampedX * 0.82, 50, 70 + focusZ * 0.15);
-      targetLook.set(clampedX * 0.92, 0.55, focusZ * 0.2);
+      targetCamPos.set(clampedX * 0.82, 39, 54 + focusZ * 0.15);
+      targetLook.set(clampedX * 0.92, 0.75, focusZ * 0.2);
       this.camPos.lerp(targetCamPos, Math.min(1, dt * 5.5));
       this.camLook.lerp(targetLook, Math.min(1, dt * 7.5));
     }
