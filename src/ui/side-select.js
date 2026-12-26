@@ -93,12 +93,27 @@
     document.body.appendChild(overlay);
   }
 
+  function showPhoneOnlyNotice() {
+    if (document.getElementById('nexus-side-picker')) return;
+    const fa = document.documentElement.lang === 'fa' || document.documentElement.dir === 'rtl';
+    const overlay = document.createElement('div');
+    overlay.id = 'nexus-side-picker';
+    overlay.dir = fa ? 'rtl' : 'ltr';
+    overlay.innerHTML = '<style>#nexus-side-picker{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:rgba(3,7,18,.84);backdrop-filter:blur(14px);font-family:inherit;color:#f8fafc}#nexus-side-picker .sp-wait{width:min(480px,100%);padding:30px;border:1px solid #334155;border-radius:22px;background:linear-gradient(145deg,#111827,#080d18);text-align:center;box-shadow:0 28px 90px #0009}#nexus-side-picker h2{margin:0 0 12px;font-size:25px}#nexus-side-picker p{color:#cbd5e1;line-height:1.9;margin:0 0 20px}#nexus-side-picker button{border:1px solid #38bdf8;border-radius:12px;background:#0c2438;color:#e0f2fe;padding:11px 22px;font-weight:800;cursor:pointer}</style><section class="sp-wait"><h2>'+(fa?'انتخاب تیم با گوشی انجام می‌شود':'CHOOSE YOUR SIDE ON PHONE')+'</h2><p>'+(fa?'لپ‌تاپ فقط میزبان بازی است. برای انتخاب تیم، از دسته‌ی گوشی استفاده کن.':'The computer is the host. Use the phone controller to choose your team.')+'</p><button type="button">'+(fa?'متوجه شدم':'GOT IT')+'</button></section>';
+    overlay.querySelector('button').addEventListener('click', () => overlay.remove());
+    document.body.appendChild(overlay);
+  }
+
   document.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button || !START_BUTTONS.has(button.id)) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
+    if (window.parent !== window) {
+      showPhoneOnlyNotice();
+      return;
+    }
     openSidePicker(START_BUTTONS.get(button.id));
   }, true);
 
